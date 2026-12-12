@@ -36,6 +36,20 @@ Z linii poleceń:
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
+## Gotowy APK z GitHub Actions
+
+Każdy push na `main` (a także ręcznie przez **Run workflow**) uruchamia workflow
+**Build APK** ([Actions](../../actions)), który buduje debugowy APK i zapisuje go
+jako artefakt `3dcube-debug-apk`.
+
+Instalacja na tablecie:
+
+1. Wejdź w zakładkę **Actions** → wybierz najnowszy przebieg **Build APK**.
+2. W sekcji **Artifacts** pobierz `3dcube-debug-apk` i rozpakuj ZIP.
+3. Prześlij `app-debug.apk` na tablet i zainstaluj (wymagane: zezwolenie na
+   instalację z nieznanych źródeł). APK jest debugowy — podpisany kluczem
+   debugowym, do testów.
+
 ## Parametry
 
 | Parametr        | Wartość                    |
