@@ -8,9 +8,13 @@ import android.opengl.GLU;
 
 public class CubeRenderer implements GLSurfaceView.Renderer {
 
+    private static final float TOUCH_SCALE_FACTOR = 0.35f;
+    private static final float VIEW_EXTENT = 1.2f;
+
     private final Cube cube = new Cube();
     private float angleX = 0f;
     private float angleY = 0f;
+    private boolean autoRotate = true;
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -28,19 +32,42 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         float ratio = (float) width / height;
         gl.glMatrixMode(GL10.GL_PROJECTION);
         gl.glLoadIdentity();
-        gl.glFrustumf(-ratio, ratio, -1f, 1f, 3f, 7f);
+        if (width >= height) {
+            gl.glFrustumf(-VIEW_EXTENT * ratio, VIEW_EXTENT * ratio,
+                    -VIEW_EXTENT, VIEW_EXTENT, 3f, 7f);
+        } else {
+            gl.glFrustumf(-VIEW_EXTENT, VIEW_EXTENT,
+                    -VIEW_EXTENT / ratio, VIEW_EXTENT / ratio, 3f, 7f);
+        }
         gl.glMatrixMode(GL10.GL_MODELVIEW);
         gl.glLoadIdentity();
         GLU.gluLookAt(gl, 0f, 0f, 5f, 0f, 0f, 0f, 0f, 1f, 0f);
     }
 
+    public void onTouchStart() {
+        synchronized (this) {
+            autoRotate = false;
+        }
+    }
+
+    public void onTouchDrag(float dx, float dy) {
+        synchronized (this) {
+            angleX += dy * TOUCH_SCALE_FACTOR;
+            angleY += dx * TOUCH_SCALE_FACTOR;
+        }
+    }
+
     @Override
     public void onDrawFrame(GL10 gl) {
         gl.glClear(GL10.GL_COLOR_BUFFER_BIT | GL10.GL_DEPTH_BUFFER_BIT);
-        gl.glRotatef(angleX, 1f, 0f, 0f);
-        gl.glRotatef(angleY, 0f, 1f, 0f);
+        synchronized (this) {
+            if (autoRotate) {
+                angleX += 0.6f;
+                angleY += 0.8f;
+            }
+            gl.glRotatef(angleX, 1f, 0f, 0f);
+            gl.glRotatef(angleY, 0f, 1f, 0f);
+        }
         cube.draw(gl);
-        angleX += 0.6f;
-        angleY += 0.8f;
     }
 }
