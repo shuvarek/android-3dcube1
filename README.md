@@ -6,8 +6,8 @@ Prosta aplikacja Android renderująca kolorowy sześcian 3D za pomocą **OpenGL 
 ## Co robi aplikacja
 
 - Wyświetla sześcian obracający się w osi X i Y.
-- **Dotyk:** przeciągnięcie palcem obraca kostkę (poziomo i pionowo); dotyk wyłącza
-  automatyczną rotację.
+- **Dotyk:** przeciągnięcie palcem obraca kostkę (poziomo i pionowo) — to jedyny
+  sposób obracania; automatyczna rotacja została usunięta.
 - **Orientacja:** pole widzenia liczone z mniejszego wymiaru ekranu (min.
   szerokość/wysokość), więc kostka mieści się zarówno w portrait, jak i landscape.
 - Każda ściana ma inny kolor (czerwony, zielony, niebieski, żółty, magenta, cyjan).
@@ -59,6 +59,8 @@ Instalacja na tablecie:
 | Parametr        | Wartość                    |
 |-----------------|----------------------------|
 | `minSdk`        | 21                         |
-| `targetSdk`     | 34                         |
+| `targetSdk`     | 36                         |
+| `compileSdk`    | 36                         |
 | Wersja OpenGL   | ES 1.0 (`0x00010000`)      |
 | Język           | Java                       |
+| Gradle / AGP    | 9.9.4 / 9.5.3              |
