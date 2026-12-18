@@ -24,7 +24,6 @@ public class MainActivity extends Activity {
                 case MotionEvent.ACTION_DOWN:
                     lastTouchX = event.getX();
                     lastTouchY = event.getY();
-                    renderer.onTouchStart();
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     float dx = event.getX() - lastTouchX;

@@ -10,11 +10,11 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
 
     private static final float TOUCH_SCALE_FACTOR = 0.35f;
     private static final float VIEW_EXTENT = 1.2f;
+    private static final float EYE_Z = 5f;
 
     private final Cube cube = new Cube();
     private float angleX = 0f;
     private float angleY = 0f;
-    private boolean autoRotate = true;
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -39,35 +39,35 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
             gl.glFrustumf(-VIEW_EXTENT, VIEW_EXTENT,
                     -VIEW_EXTENT / ratio, VIEW_EXTENT / ratio, 3f, 7f);
         }
-        gl.glMatrixMode(GL10.GL_MODELVIEW);
-        gl.glLoadIdentity();
-        GLU.gluLookAt(gl, 0f, 0f, 5f, 0f, 0f, 0f, 0f, 1f, 0f);
-    }
-
-    public void onTouchStart() {
-        synchronized (this) {
-            autoRotate = false;
-        }
     }
 
     public void onTouchDrag(float dx, float dy) {
         synchronized (this) {
-            angleX += dy * TOUCH_SCALE_FACTOR;
-            angleY += dx * TOUCH_SCALE_FACTOR;
+            angleX = normalize(angleX + dy * TOUCH_SCALE_FACTOR);
+            angleY = normalize(angleY + dx * TOUCH_SCALE_FACTOR);
         }
+    }
+
+    private static float normalize(float angle) {
+        angle %= 360f;
+        if (angle < 0f) angle += 360f;
+        return angle;
     }
 
     @Override
     public void onDrawFrame(GL10 gl) {
         gl.glClear(GL10.GL_COLOR_BUFFER_BIT | GL10.GL_DEPTH_BUFFER_BIT);
+        gl.glMatrixMode(GL10.GL_MODELVIEW);
+        gl.glLoadIdentity();
+        GLU.gluLookAt(gl, 0f, 0f, EYE_Z, 0f, 0f, 0f, 0f, 1f, 0f);
+        float ax;
+        float ay;
         synchronized (this) {
-            if (autoRotate) {
-                angleX += 0.6f;
-                angleY += 0.8f;
-            }
-            gl.glRotatef(angleX, 1f, 0f, 0f);
-            gl.glRotatef(angleY, 0f, 1f, 0f);
+            ax = angleX;
+            ay = angleY;
         }
+        gl.glRotatef(ax, 1f, 0f, 0f);
+        gl.glRotatef(ay, 0f, 1f, 0f);
         cube.draw(gl);
     }
 }
