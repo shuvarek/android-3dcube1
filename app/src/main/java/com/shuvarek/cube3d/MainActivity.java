@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
         addPhotoButton.setOnClickListener(v -> showFacePicker());
 
         int margin = (int) (24 * getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
+        final FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -75,6 +75,13 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(addPhotoButton, buttonParams);
+        // With edge-to-edge enforced (targetSdk 35+), content is drawn under the
+        // system bars — lift the button above the navigation bar.
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            buttonParams.setMargins(margin, margin, margin,
+                    margin + insets.getSystemWindowInsetBottom());
+            return insets;
+        });
         setContentView(root);
     }
 
