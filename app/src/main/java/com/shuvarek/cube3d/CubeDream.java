@@ -50,8 +50,8 @@ public class CubeDream extends DreamService {
     }
 
     @Override
-    public void onDreamStarted() {
-        super.onDreamStarted();
+    public void onDreamingStarted() {
+        super.onDreamingStarted();
         // The whole point of the screen saver: the ball bounces on its own.
         renderer.setAnimationEnabled(true);
     }
