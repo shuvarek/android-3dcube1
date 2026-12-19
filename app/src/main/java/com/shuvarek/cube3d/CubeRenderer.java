@@ -5,16 +5,26 @@ import javax.microedition.khronos.opengles.GL10;
 
 import android.opengl.GLSurfaceView;
 import android.opengl.GLU;
+import android.opengl.Matrix;
 
 public class CubeRenderer implements GLSurfaceView.Renderer {
 
     private static final float TOUCH_SCALE_FACTOR = 0.35f;
     private static final float VIEW_EXTENT = 1.2f;
     private static final float EYE_Z = 5f;
+    private static final int MATRIX_SIZE = 16;
 
     private final Cube cube = new Cube();
-    private float angleX = 0f;
-    private float angleY = 0f;
+
+    /** Accumulated rotation, column-major 4x4, in world (screen) axes. */
+    private final float[] rotation = new float[MATRIX_SIZE];
+    private final float[] delta = new float[MATRIX_SIZE];
+    private final float[] product = new float[MATRIX_SIZE];
+    private final float[] renderMatrix = new float[MATRIX_SIZE];
+
+    public CubeRenderer() {
+        Matrix.setIdentityM(rotation, 0);
+    }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -41,17 +51,24 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         }
     }
 
+    /**
+     * Applies a drag as a rotation around fixed screen axes (trackball style):
+     * horizontal drag spins around the world Y axis, vertical drag around the
+     * world X axis, regardless of the cube's current orientation.
+     */
     public void onTouchDrag(float dx, float dy) {
         synchronized (this) {
-            angleX = normalize(angleX + dy * TOUCH_SCALE_FACTOR);
-            angleY = normalize(angleY + dx * TOUCH_SCALE_FACTOR);
+            if (dx != 0f) {
+                Matrix.setRotateM(delta, 0, dx * TOUCH_SCALE_FACTOR, 0f, 1f, 0f);
+                Matrix.multiplyM(delta, 0, rotation, 0, product, 0);
+                System.arraycopy(product, 0, rotation, 0, MATRIX_SIZE);
+            }
+            if (dy != 0f) {
+                Matrix.setRotateM(delta, 0, dy * TOUCH_SCALE_FACTOR, 1f, 0f, 0f);
+                Matrix.multiplyM(delta, 0, rotation, 0, product, 0);
+                System.arraycopy(product, 0, rotation, 0, MATRIX_SIZE);
+            }
         }
-    }
-
-    private static float normalize(float angle) {
-        angle %= 360f;
-        if (angle < 0f) angle += 360f;
-        return angle;
     }
 
     @Override
@@ -60,14 +77,10 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         gl.glMatrixMode(GL10.GL_MODELVIEW);
         gl.glLoadIdentity();
         GLU.gluLookAt(gl, 0f, 0f, EYE_Z, 0f, 0f, 0f, 0f, 1f, 0f);
-        float ax;
-        float ay;
         synchronized (this) {
-            ax = angleX;
-            ay = angleY;
+            System.arraycopy(rotation, 0, renderMatrix, 0, MATRIX_SIZE);
         }
-        gl.glRotatef(ax, 1f, 0f, 0f);
-        gl.glRotatef(ay, 0f, 1f, 0f);
+        gl.glMultMatrixf(renderMatrix, 0);
         cube.draw(gl);
     }
 }
