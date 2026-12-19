@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         renderer = new SphereRenderer();
+        loadSavedFaces();
         glSurfaceView = new GLSurfaceView(this);
         glSurfaceView.setEGLContextClientVersion(1);
         // Keep the GL context (textures!) alive while the photo picker is on top.
@@ -166,6 +167,17 @@ public class MainActivity extends Activity {
         Bitmap bitmap = decodeScaled(data.getData());
         if (bitmap != null) {
             renderer.setFaceTexture(face, bitmap);
+            FaceStorage.saveFaceAsync(this, face, bitmap);
+        }
+    }
+
+    /** Restores photos persisted by earlier sessions (also used by the dream). */
+    private void loadSavedFaces() {
+        for (int face = 0; face < 6; face++) {
+            Bitmap saved = FaceStorage.loadFace(this, face);
+            if (saved != null) {
+                renderer.setFaceTexture(face, saved);
+            }
         }
     }
 
