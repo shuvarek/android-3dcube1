@@ -25,10 +25,11 @@ Prosta aplikacja Android renderująca kolorowy sześcian 3D za pomocą **OpenGL 
   w pozycji odpowiadającej danej ścianie sześcianu; pozostałe kierunki zachowują kolory.
   Uwzględniana jest rotacja EXIF zdjęcia.
 - **Animacja:** przycisk **„Animacja”** włącza skoki — kula odbija się po parabolach
-  w losowych kierunkach od ścian niewidzialnego sześcianu (±1.8; sufit jest poza
-  zasięgiem podskoku, więc odbicia są tylko od podłogi i ścian bocznych). Podczas
-  skoków kula obraca się swobodnie. Ponowne kliknięcie („Zatrzymaj”) zatrzymuje
-  skoki, a kula płynnie wraca do środka. Dotyk nadal obraca kulę w każdej chwili.
+  w losowych kierunkach od ścian niewidzialnego sześcianu (±2.6; kamera jest
+  odsunięta, by cała strefa skoków była widoczna). Sufit jest poza zasięgiem
+  podskoku, więc odbicia są tylko od podłogi i ścian bocznych. Podczas skoków
+  kula obraca się swobodnie. Ponowne kliknięcie („Zatrzymaj”) zatrzymuje skoki,
+  a kula płynnie wraca do środka. Dotyk nadal obraca kulę w każdej chwili.
 - Renderowanie z testem głębi oraz cullingiem tylnych ścian, kamera w perspektywie (`glFrustumf` + `gluLookAt`).
 
 ### Ograniczenia
