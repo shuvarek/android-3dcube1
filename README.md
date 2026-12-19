@@ -1,7 +1,13 @@
-# android-3dcube1 — obracający się sześcian 3D na Androida
+# android-3dcube1 — eksperyment: kula 3D ze zdjęciami (gałąź `kula`)
 
 Prosta aplikacja Android renderująca kolorowy sześcian 3D za pomocą **OpenGL ES 1.x**
 (`GLSurfaceView` + stały potok) — bez zewnętrznych zależności.
+
+> **Eksperyment na gałęzi `kula`:** zamiast sześcianu renderowana jest kula, a zdjęcia
+> ścian są rzutowane na nią tak, że każdy punkt kuli pokazuje to, co na sześcianie było
+> w tym samym kierunku. Obrót dotykiem działa identycznie jak dla kostki.
+> Kostka (klasy `Cube`/`CubeRenderer`) pozostaje w kodzie — gałąź `main` nadal używa
+> sześcianu.
 
 ## Co robi aplikacja
 

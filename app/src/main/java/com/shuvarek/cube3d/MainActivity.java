@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     private static final int TARGET_TEXTURE_SIZE = 512;
 
     private GLSurfaceView glSurfaceView;
-    private CubeRenderer renderer;
+    private SphereRenderer renderer;
     private float lastTouchX;
     private float lastTouchY;
     private int pendingFace = -1;
@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        renderer = new CubeRenderer();
+        renderer = new SphereRenderer();
         glSurfaceView = new GLSurfaceView(this);
         glSurfaceView.setEGLContextClientVersion(1);
         // Keep the GL context (textures!) alive while the photo picker is on top.
