@@ -60,12 +60,12 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         synchronized (this) {
             if (dx != 0f) {
                 Matrix.setRotateM(delta, 0, dx * TOUCH_SCALE_FACTOR, 0f, 1f, 0f);
-                Matrix.multiplyM(delta, 0, rotation, 0, product, 0);
+                Matrix.multiplyMM(product, 0, delta, 0, rotation, 0);
                 System.arraycopy(product, 0, rotation, 0, MATRIX_SIZE);
             }
             if (dy != 0f) {
                 Matrix.setRotateM(delta, 0, dy * TOUCH_SCALE_FACTOR, 1f, 0f, 0f);
-                Matrix.multiplyM(delta, 0, rotation, 0, product, 0);
+                Matrix.multiplyMM(product, 0, delta, 0, rotation, 0);
                 System.arraycopy(product, 0, rotation, 0, MATRIX_SIZE);
             }
         }
