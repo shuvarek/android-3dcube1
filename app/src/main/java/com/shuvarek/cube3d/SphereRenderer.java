@@ -20,21 +20,23 @@ import java.util.concurrent.Executors;
 public class SphereRenderer implements GLSurfaceView.Renderer {
 
     private static final float TOUCH_SCALE_FACTOR = 0.35f;
-    private static final float VIEW_EXTENT = 1.2f;
-    private static final float EYE_Z = 5f;
+    private static final float VIEW_EXTENT = 1.1f;
+    private static final float EYE_Z = 7f;
+    private static final float NEAR_PLANE = 3f;
+    private static final float FAR_PLANE = 12f;
     private static final int MATRIX_SIZE = 16;
     private static final int ATLAS_WIDTH = 2048;
     private static final int ATLAS_HEIGHT = 1024;
     private static final int MAX_PHOTO_SIZE = 1024;
 
     // --- Jump animation: ball bouncing inside a theoretical cube ---
-    private static final float BOUND = 1.8f;          // theoretical cube half-extent
+    private static final float BOUND = 2.6f;          // theoretical cube half-extent
     private static final float BALL_RADIUS = 1f;
-    private static final float GRAVITY = 5f;
-    private static final float MIN_APEX = 0.9f;       // hop height range (center rise)
-    private static final float MAX_APEX = 1.3f;       // keeps the apex below the ceiling
-    private static final float MIN_HOP_SPEED = 0.9f;  // horizontal speed range
-    private static final float MAX_HOP_SPEED = 1.9f;
+    private static final float GRAVITY = 7f;
+    private static final float MIN_APEX = 2.1f;       // hop height range (center rise)
+    private static final float MAX_APEX = 2.45f;      // keeps the apex below the ceiling
+    private static final float MIN_HOP_SPEED = 1.8f;  // horizontal speed range
+    private static final float MAX_HOP_SPEED = 3.8f;
     private static final float RETURN_RATE = 4f;      // exponential return-to-center rate
     private static final float SPIN_X_DEG_PER_SEC = 40f;
     private static final float SPIN_Y_DEG_PER_SEC = 55f;
@@ -121,10 +123,10 @@ public class SphereRenderer implements GLSurfaceView.Renderer {
         gl.glLoadIdentity();
         if (width >= height) {
             gl.glFrustumf(-VIEW_EXTENT * ratio, VIEW_EXTENT * ratio,
-                    -VIEW_EXTENT, VIEW_EXTENT, 3f, 7f);
+                    -VIEW_EXTENT, VIEW_EXTENT, NEAR_PLANE, FAR_PLANE);
         } else {
             gl.glFrustumf(-VIEW_EXTENT, VIEW_EXTENT,
-                    -VIEW_EXTENT / ratio, VIEW_EXTENT / ratio, 3f, 7f);
+                    -VIEW_EXTENT / ratio, VIEW_EXTENT / ratio, NEAR_PLANE, FAR_PLANE);
         }
     }
 
