@@ -3,8 +3,10 @@ package com.shuvarek.cube3d;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
+import android.graphics.Bitmap;
 import android.opengl.GLSurfaceView;
 import android.opengl.GLU;
+import android.opengl.GLUtils;
 import android.opengl.Matrix;
 
 public class CubeRenderer implements GLSurfaceView.Renderer {
@@ -13,6 +15,7 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
     private static final float VIEW_EXTENT = 1.2f;
     private static final float EYE_Z = 5f;
     private static final int MATRIX_SIZE = 16;
+    private static final int TEXTURE_SIZE = 512;
 
     private final Cube cube = new Cube();
 
@@ -21,6 +24,11 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
     private final float[] delta = new float[MATRIX_SIZE];
     private final float[] product = new float[MATRIX_SIZE];
     private final float[] renderMatrix = new float[MATRIX_SIZE];
+
+    private final int[] textureIds = new int[Cube.FACE_COUNT];
+    private final boolean[] faceTextured = new boolean[Cube.FACE_COUNT];
+    private final Bitmap[] pendingTextures = new Bitmap[Cube.FACE_COUNT];
+    private boolean texturesGenerated;
 
     public CubeRenderer() {
         Matrix.setIdentityM(rotation, 0);
@@ -34,6 +42,9 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         gl.glEnable(GL10.GL_CULL_FACE);
         gl.glShadeModel(GL10.GL_SMOOTH);
         gl.glClearColor(0.08f, 0.08f, 0.12f, 1f);
+        // Texture contents do not survive an EGL context change.
+        texturesGenerated = false;
+        java.util.Arrays.fill(faceTextured, false);
     }
 
     @Override
@@ -71,9 +82,29 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         }
     }
 
+    /**
+     * Sets a photo on a face. Safe to call from any thread; the actual upload
+     * happens on the GL thread during the next frame.
+     */
+    public void setFaceTexture(int face, Bitmap bitmap) {
+        if (face < 0 || face >= Cube.FACE_COUNT || bitmap == null || bitmap.isRecycled()) {
+            return;
+        }
+        synchronized (this) {
+            Bitmap previous = pendingTextures[face];
+            if (previous != null) {
+                previous.recycle();
+            }
+            pendingTextures[face] = bitmap;
+        }
+    }
+
     @Override
     public void onDrawFrame(GL10 gl) {
         gl.glClear(GL10.GL_COLOR_BUFFER_BIT | GL10.GL_DEPTH_BUFFER_BIT);
+
+        applyPendingTextures(gl);
+
         gl.glMatrixMode(GL10.GL_MODELVIEW);
         gl.glLoadIdentity();
         GLU.gluLookAt(gl, 0f, 0f, EYE_Z, 0f, 0f, 0f, 0f, 1f, 0f);
@@ -81,6 +112,82 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
             System.arraycopy(rotation, 0, renderMatrix, 0, MATRIX_SIZE);
         }
         gl.glMultMatrixf(renderMatrix, 0);
-        cube.draw(gl);
+
+        cube.bind(gl);
+        for (int face = 0; face < Cube.FACE_COUNT; face++) {
+            if (faceTextured[face]) {
+                // Neutral color so the photo is not tinted by the face color.
+                gl.glDisableClientState(GL10.GL_COLOR_ARRAY);
+                gl.glColor4f(1f, 1f, 1f, 1f);
+                gl.glEnable(GL10.GL_TEXTURE_2D);
+                gl.glBindTexture(GL10.GL_TEXTURE_2D, textureIds[face]);
+                cube.drawFace(gl, face);
+                gl.glDisable(GL10.GL_TEXTURE_2D);
+                gl.glEnableClientState(GL10.GL_COLOR_ARRAY);
+            } else {
+                cube.drawFace(gl, face);
+            }
+        }
+        cube.unbind(gl);
+    }
+
+    private void applyPendingTextures(GL10 gl) {
+        Bitmap[] toApply = null;
+        synchronized (this) {
+            for (int face = 0; face < Cube.FACE_COUNT; face++) {
+                if (pendingTextures[face] != null) {
+                    if (toApply == null) {
+                        toApply = new Bitmap[Cube.FACE_COUNT];
+                    }
+                    toApply[face] = pendingTextures[face];
+                    pendingTextures[face] = null;
+                }
+            }
+        }
+        if (toApply == null) {
+            return;
+        }
+        if (!texturesGenerated) {
+            gl.glGenTextures(Cube.FACE_COUNT, textureIds, 0);
+            texturesGenerated = true;
+        }
+        for (int face = 0; face < Cube.FACE_COUNT; face++) {
+            if (toApply[face] != null) {
+                uploadFaceTexture(gl, face, toApply[face]);
+            }
+        }
+    }
+
+    private void uploadFaceTexture(GL10 gl, int face, Bitmap bitmap) {
+        Bitmap square = centerCropSquare(bitmap, TEXTURE_SIZE);
+        gl.glBindTexture(GL10.GL_TEXTURE_2D, textureIds[face]);
+        gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MIN_FILTER, GL10.GL_LINEAR);
+        gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MAG_FILTER, GL10.GL_LINEAR);
+        gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_WRAP_S, GL10.GL_CLAMP_TO_EDGE);
+        gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_WRAP_T, GL10.GL_CLAMP_TO_EDGE);
+        GLUtils.texImage2D(GL10.GL_TEXTURE_2D, 0, square, 0);
+        square.recycle();
+        bitmap.recycle();
+        faceTextured[face] = true;
+    }
+
+    /** Scales and center-crops the bitmap into a square power-of-two texture. */
+    private static Bitmap centerCropSquare(Bitmap bitmap, int size) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        if (width <= 0 || height <= 0) {
+            return bitmap;
+        }
+        float scale = (float) size / Math.min(width, height);
+        int scaledWidth = Math.round(width * scale);
+        int scaledHeight = Math.round(height * scale);
+        Bitmap scaled = Bitmap.createScaledBitmap(bitmap, scaledWidth, scaledHeight, true);
+        int left = (scaledWidth - size) / 2;
+        int top = (scaledHeight - size) / 2;
+        Bitmap square = Bitmap.createBitmap(scaled, left, top, size, size);
+        if (square != scaled) {
+            scaled.recycle();
+        }
+        return square;
     }
 }

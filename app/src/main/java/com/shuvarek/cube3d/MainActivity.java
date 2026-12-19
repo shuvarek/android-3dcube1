@@ -1,20 +1,42 @@
 package com.shuvarek.cube3d;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.net.Uri;
 import android.opengl.GLSurfaceView;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
+import android.view.Gravity;
 import android.view.MotionEvent;
+import android.widget.Button;
+import android.widget.FrameLayout;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 
 public class MainActivity extends Activity {
+
+    private static final String TAG = "MainActivity";
+    private static final int REQUEST_PICK_IMAGE = 42;
+    private static final int TARGET_TEXTURE_SIZE = 512;
 
     private GLSurfaceView glSurfaceView;
     private CubeRenderer renderer;
     private float lastTouchX;
     private float lastTouchY;
+    private int pendingFace = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         renderer = new CubeRenderer();
         glSurfaceView = new GLSurfaceView(this);
         glSurfaceView.setEGLContextClientVersion(1);
@@ -36,7 +58,153 @@ public class MainActivity extends Activity {
                     return false;
             }
         });
-        setContentView(glSurfaceView);
+
+        Button addPhotoButton = new Button(this);
+        addPhotoButton.setText(R.string.add_photo);
+        addPhotoButton.setOnClickListener(v -> showFacePicker());
+
+        int margin = (int) (24 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        buttonParams.setMargins(margin, margin, margin, margin);
+
+        FrameLayout root = new FrameLayout(this);
+        root.addView(glSurfaceView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(addPhotoButton, buttonParams);
+        setContentView(root);
+    }
+
+    private void showFacePicker() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.choose_face)
+                .setItems(R.array.face_names, (dialog, which) -> {
+                    pendingFace = which;
+                    launchImagePicker();
+                })
+                .show();
+    }
+
+    private void launchImagePicker() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        startActivityForResult(
+                Intent.createChooser(intent, getString(R.string.pick_image)),
+                REQUEST_PICK_IMAGE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PICK_IMAGE) {
+            return;
+        }
+        int face = pendingFace;
+        pendingFace = -1;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || face < 0) {
+            return;
+        }
+        Bitmap bitmap = decodeScaled(data.getData());
+        if (bitmap != null) {
+            renderer.setFaceTexture(face, bitmap);
+        }
+    }
+
+    /** Decodes the picked image downscaled so its shorter side is around the texture size. */
+    private Bitmap decodeScaled(Uri uri) {
+        try {
+            byte[] bytes = readAll(getContentResolver().openInputStream(uri));
+            if (bytes == null) {
+                return null;
+            }
+
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = computeInSampleSize(bounds, TARGET_TEXTURE_SIZE * 2);
+            Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+            if (bitmap == null) {
+                return null;
+            }
+            return applyExifRotation(bytes, bitmap);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to decode picked image", e);
+            return null;
+        }
+    }
+
+    private static int computeInSampleSize(BitmapFactory.Options bounds, int targetSize) {
+        int sample = 1;
+        while (bounds.outWidth / (sample * 2) >= targetSize
+                && bounds.outHeight / (sample * 2) >= targetSize) {
+            sample *= 2;
+        }
+        return sample;
+    }
+
+    private Bitmap applyExifRotation(byte[] bytes, Bitmap bitmap) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return bitmap;
+        }
+        try {
+            ExifInterface exif = new ExifInterface(new ByteArrayInputStream(bytes));
+            int orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            int degrees;
+            switch (orientation) {
+                case ExifInterface.ORIENTATION_ROTATE_90:
+                    degrees = 90;
+                    break;
+                case ExifInterface.ORIENTATION_ROTATE_180:
+                    degrees = 180;
+                    break;
+                case ExifInterface.ORIENTATION_ROTATE_270:
+                    degrees = 270;
+                    break;
+                default:
+                    return bitmap;
+            }
+            Matrix matrix = new Matrix();
+            matrix.postRotate(degrees);
+            Bitmap rotated = Bitmap.createBitmap(bitmap, 0, 0,
+                    bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+            if (rotated != bitmap) {
+                bitmap.recycle();
+            }
+            return rotated;
+        } catch (Exception e) {
+            Log.w(TAG, "Could not read EXIF orientation", e);
+            return bitmap;
+        }
+    }
+
+    private static byte[] readAll(InputStream input) {
+        if (input == null) {
+            return null;
+        }
+        try {
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[16 * 1024];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to read image data", e);
+            return null;
+        } finally {
+            try {
+                input.close();
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     @Override
