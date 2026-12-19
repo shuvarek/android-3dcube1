@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">3D Cube</string>
     <string name="add_photo">Dodaj zdjęcie na ścianę</string>
+    <string name="animate">Animacja</string>
+    <string name="stop_animation">Zatrzymaj</string>
     <string name="choose_face">Wybierz ścianę</string>
     <string name="pick_image">Wybierz zdjęcie</string>
 

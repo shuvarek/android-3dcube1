@@ -16,6 +16,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -65,7 +66,30 @@ public class MainActivity extends Activity {
         addPhotoButton.setText(R.string.add_photo);
         addPhotoButton.setOnClickListener(v -> showFacePicker());
 
+        Button animationButton = new Button(this);
+        animationButton.setText(R.string.animate);
+        animationButton.setOnClickListener(v -> {
+            boolean enable = !renderer.isAnimationEnabled();
+            renderer.setAnimationEnabled(enable);
+            animationButton.setText(enable ? R.string.stop_animation : R.string.animate);
+        });
+
         int margin = (int) (24 * getResources().getDisplayMetrics().density);
+        LinearLayout buttonBar = new LinearLayout(this);
+        buttonBar.setOrientation(LinearLayout.HORIZONTAL);
+        buttonBar.setGravity(Gravity.CENTER);
+        int sideMargin = margin / 2;
+        LinearLayout.LayoutParams photoParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        photoParams.setMargins(sideMargin, 0, sideMargin, 0);
+        buttonBar.addView(addPhotoButton, photoParams);
+        LinearLayout.LayoutParams animParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        animParams.setMargins(sideMargin, 0, sideMargin, 0);
+        buttonBar.addView(animationButton, animParams);
+
         final FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -76,9 +100,9 @@ public class MainActivity extends Activity {
         root.addView(glSurfaceView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
-        root.addView(addPhotoButton, buttonParams);
+        root.addView(buttonBar, buttonParams);
         // With edge-to-edge enforced (targetSdk 35+), content is drawn under the
-        // system bars — lift the button above the navigation bar.
+        // system bars — lift the buttons above the navigation bar.
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             buttonParams.setMargins(margin, margin, margin,
                     margin + insets.getSystemWindowInsetBottom());

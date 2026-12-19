@@ -27,6 +27,22 @@ public class SphereRenderer implements GLSurfaceView.Renderer {
     private static final int ATLAS_HEIGHT = 1024;
     private static final int MAX_PHOTO_SIZE = 1024;
 
+    // --- Jump animation: ball bouncing inside a theoretical cube ---
+    private static final float BOUND = 1.8f;          // theoretical cube half-extent
+    private static final float BALL_RADIUS = 1f;
+    private static final float GRAVITY = 5f;
+    private static final float MIN_APEX = 0.9f;       // hop height range (center rise)
+    private static final float MAX_APEX = 1.3f;       // keeps the apex below the ceiling
+    private static final float MIN_HOP_SPEED = 0.9f;  // horizontal speed range
+    private static final float MAX_HOP_SPEED = 1.9f;
+    private static final float RETURN_RATE = 4f;      // exponential return-to-center rate
+    private static final float SPIN_X_DEG_PER_SEC = 40f;
+    private static final float SPIN_Y_DEG_PER_SEC = 55f;
+
+    private static final int STATE_IDLE = 0;
+    private static final int STATE_HOPPING = 1;
+    private static final int STATE_RETURNING = 2;
+
     /** Pre-extracted pixels of one face photo (immutable, safe to sample on any thread). */
     private static final class FacePhoto {
         final int[] pixels;
@@ -65,6 +81,13 @@ public class SphereRenderer implements GLSurfaceView.Renderer {
     private Bitmap atlasBitmap;
     private Bitmap uploadedAtlas;
     private boolean needsUpload;
+
+    private final float[] position = new float[3];
+    private final float[] velocity = new float[3];
+    private final float[] renderPosition = new float[3];
+    private int animState = STATE_IDLE;
+    private boolean animationRequested;
+    private long lastFrameNanos;
 
     public SphereRenderer() {
         Matrix.setIdentityM(rotation, 0);
@@ -124,6 +147,91 @@ public class SphereRenderer implements GLSurfaceView.Renderer {
         }
     }
 
+    /** Toggles the jump animation. Safe to call from any thread. */
+    public void setAnimationEnabled(boolean enabled) {
+        synchronized (this) {
+            animationRequested = enabled;
+            if (enabled && animState != STATE_HOPPING) {
+                startHop();
+                animState = STATE_HOPPING;
+            } else if (!enabled && animState == STATE_HOPPING) {
+                animState = STATE_RETURNING;
+            }
+        }
+    }
+
+    public boolean isAnimationEnabled() {
+        synchronized (this) {
+            return animationRequested;
+        }
+    }
+
+    /** Starts a new parabolic hop in a random direction (must hold the lock). */
+    private void startHop() {
+        double angle = Math.random() * 2 * Math.PI;
+        float speed = MIN_HOP_SPEED + (float) Math.random() * (MAX_HOP_SPEED - MIN_HOP_SPEED);
+        velocity[0] = (float) Math.cos(angle) * speed;
+        velocity[2] = (float) Math.sin(angle) * speed;
+        float apex = MIN_APEX + (float) Math.random() * (MAX_APEX - MIN_APEX);
+        velocity[1] = (float) Math.sqrt(2 * GRAVITY * apex);
+    }
+
+    /** Advances the jump physics; runs on the GL thread (must hold the lock). */
+    private void updateAnimation(float dt) {
+        if (animState == STATE_HOPPING && dt > 0f) {
+            velocity[1] -= GRAVITY * dt;
+            position[0] += velocity[0] * dt;
+            position[1] += velocity[1] * dt;
+            position[2] += velocity[2] * dt;
+            float limit = BOUND - BALL_RADIUS;
+            if (position[0] > limit) {
+                position[0] = limit;
+                velocity[0] = -velocity[0];
+            } else if (position[0] < -limit) {
+                position[0] = -limit;
+                velocity[0] = -velocity[0];
+            }
+            if (position[2] > limit) {
+                position[2] = limit;
+                velocity[2] = -velocity[2];
+            } else if (position[2] < -limit) {
+                position[2] = -limit;
+                velocity[2] = -velocity[2];
+            }
+            float floor = -(BOUND - BALL_RADIUS);
+            if (position[1] <= floor && velocity[1] < 0f) {
+                position[1] = floor;
+                startHop(); // land -> immediately hop again in a new random direction
+            }
+        } else if (animState == STATE_RETURNING && dt > 0f) {
+            float k = 1f - (float) Math.exp(-RETURN_RATE * dt);
+            float distance = 0f;
+            for (int i = 0; i < 3; i++) {
+                position[i] += (0f - position[i]) * k;
+                distance += Math.abs(position[i]);
+            }
+            if (distance < 0.01f) {
+                position[0] = 0f;
+                position[1] = 0f;
+                position[2] = 0f;
+                animState = STATE_IDLE;
+            }
+        }
+    }
+
+    /** Free spin while hopping (must hold the lock). */
+    private void applyAutoSpin(float dt) {
+        if (animState != STATE_HOPPING || dt <= 0f) {
+            return;
+        }
+        Matrix.setRotateM(delta, 0, SPIN_X_DEG_PER_SEC * dt, 1f, 0f, 0f);
+        Matrix.multiplyMM(product, 0, delta, 0, rotation, 0);
+        System.arraycopy(product, 0, rotation, 0, MATRIX_SIZE);
+        Matrix.setRotateM(delta, 0, SPIN_Y_DEG_PER_SEC * dt, 0f, 1f, 0f);
+        Matrix.multiplyMM(product, 0, delta, 0, rotation, 0);
+        System.arraycopy(product, 0, rotation, 0, MATRIX_SIZE);
+    }
+
     /**
      * Sets a photo on a "face" (cube direction). Safe to call from any thread;
      * the atlas is rebuilt on a background thread and uploaded on the GL thread.
@@ -153,12 +261,23 @@ public class SphereRenderer implements GLSurfaceView.Renderer {
 
         uploadPendingAtlas(gl);
 
+        long now = System.nanoTime();
+        float dt = lastFrameNanos == 0L ? 0f : (now - lastFrameNanos) / 1000000000f;
+        lastFrameNanos = now;
+        if (dt > 0.05f) {
+            dt = 0.05f; // avoid physics jumps after long pauses
+        }
+
         gl.glMatrixMode(GL10.GL_MODELVIEW);
         gl.glLoadIdentity();
         GLU.gluLookAt(gl, 0f, 0f, EYE_Z, 0f, 0f, 0f, 0f, 1f, 0f);
         synchronized (this) {
+            updateAnimation(dt);
+            applyAutoSpin(dt);
             System.arraycopy(rotation, 0, renderMatrix, 0, MATRIX_SIZE);
+            System.arraycopy(position, 0, renderPosition, 0, 3);
         }
+        gl.glTranslatef(renderPosition[0], renderPosition[1], renderPosition[2]);
         gl.glMultMatrixf(renderMatrix, 0);
 
         sphere.bind(gl);
