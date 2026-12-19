@@ -14,7 +14,16 @@ Prosta aplikacja Android renderująca kolorowy sześcian 3D za pomocą **OpenGL 
 - **Orientacja:** pole widzenia liczone z mniejszego wymiaru ekranu (min.
   szerokość/wysokość), więc kostka mieści się zarówno w portrait, jak i landscape.
 - Każda ściana ma inny kolor (czerwony, zielony, niebieski, żółty, magenta, cyjan).
+- **Zdjęcia na ścianach:** przycisk **„Dodaj zdjęcie na ścianę”** otwiera listę ścian,
+  a następnie systemowy wybór zdjęcia z urządzenia. Zdjęcie jest kadrowane do kwadratu
+  512×512 (center-crop) i nakładane jako tekstura na wybraną ścianę; pozostałe ściany
+  zachowują kolory. Uwzględniana jest rotacja EXIF zdjęcia.
 - Renderowanie z testem głębi oraz cullingiem tylnych ścian, kamera w perspektywie (`glFrustumf` + `gluLookAt`).
+
+### Ograniczenia
+
+- Zdjęcia są trzymane w pamięci procesu — znikają po zamknięciu aplikacji (nie są
+  zapisywane).
 
 ## Struktura projektu
 

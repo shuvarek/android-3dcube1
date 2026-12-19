@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">3D Cube</string>
+    <string name="add_photo">Dodaj zdjęcie na ścianę</string>
+    <string name="choose_face">Wybierz ścianę</string>
+    <string name="pick_image">Wybierz zdjęcie</string>
+
+    <string-array name="face_names">
+        <item>Ściana 1 — czerwona (przód)</item>
+        <item>Ściana 2 — zielona (tył)</item>
+        <item>Ściana 3 — niebieska (lewa)</item>
+        <item>Ściana 4 — żółta (prawa)</item>
+        <item>Ściana 5 — magenta (góra)</item>
+        <item>Ściana 6 — cyjan (dół)</item>
+    </string-array>
 </resources>
