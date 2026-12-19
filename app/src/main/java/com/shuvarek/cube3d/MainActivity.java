@@ -11,12 +11,14 @@ import android.net.Uri;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -74,6 +76,10 @@ public class MainActivity extends Activity {
             animationButton.setText(enable ? R.string.stop_animation : R.string.animate);
         });
 
+        Button dreamButton = new Button(this);
+        dreamButton.setText(R.string.dream_settings);
+        dreamButton.setOnClickListener(v -> openDreamSettings());
+
         int margin = (int) (24 * getResources().getDisplayMetrics().density);
         LinearLayout buttonBar = new LinearLayout(this);
         buttonBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -89,6 +95,11 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         animParams.setMargins(sideMargin, 0, sideMargin, 0);
         buttonBar.addView(animationButton, animParams);
+        LinearLayout.LayoutParams dreamParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        dreamParams.setMargins(sideMargin, 0, sideMargin, 0);
+        buttonBar.addView(dreamButton, dreamParams);
 
         final FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -109,6 +120,17 @@ public class MainActivity extends Activity {
             return insets;
         });
         setContentView(root);
+    }
+
+    /** Opens the system screen saver (Daydream) settings, where "Kulka 3D" is listed. */
+    private void openDreamSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
+        } catch (Exception e) {
+            Log.w(TAG, "Dream settings screen not available on this device", e);
+            Toast.makeText(this, R.string.dream_settings_unavailable,
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showFacePicker() {

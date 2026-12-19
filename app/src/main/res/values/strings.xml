@@ -7,6 +7,8 @@
     <string name="choose_face">Wybierz ścianę</string>
     <string name="pick_image">Wybierz zdjęcie</string>
     <string name="dream_name">Kulka 3D (wygaszacz)</string>
+    <string name="dream_settings">Wygaszacz</string>
+    <string name="dream_settings_unavailable">Nie można otworzyć ustawień wygaszacza</string>
 
     <string-array name="face_names">
         <item>Ściana 1 — czerwona (przód)</item>
