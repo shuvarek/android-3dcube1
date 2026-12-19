@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
         renderer = new CubeRenderer();
         glSurfaceView = new GLSurfaceView(this);
         glSurfaceView.setEGLContextClientVersion(1);
+        // Keep the GL context (textures!) alive while the photo picker is on top.
+        glSurfaceView.setPreserveEGLContextOnPause(true);
         glSurfaceView.setRenderer(renderer);
         glSurfaceView.setOnTouchListener((view, event) -> {
             switch (event.getActionMasked()) {
