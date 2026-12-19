@@ -30,6 +30,10 @@ Prosta aplikacja Android renderująca kolorowy sześcian 3D za pomocą **OpenGL 
   podskoku, więc odbicia są tylko od podłogi i ścian bocznych. Podczas skoków
   kula obraca się swobodnie. Ponowne kliknięcie („Zatrzymaj”) zatrzymuje skoki,
   a kula płynnie wraca do środka. Dotyk nadal obraca kulę w każdej chwili.
+- **Wygaszacz ekranu (Daydream):** usługa `CubeDream` pokazuje skaczącą kulkę,
+  gdy tablet jest bezczynny, na ładowarce lub w stacji. Włączenie:
+  *Ustawienia → Wyświetlacz → Wygaszacz ekranu* → wybierz „Kulka 3D (wygaszacz)”.
+  Animacja skoków startuje od razu, a dotyk nadal obraca kulę.
 - Renderowanie z testem głębi oraz cullingiem tylnych ścian, kamera w perspektywie (`glFrustumf` + `gluLookAt`).
 
 ### Ograniczenia

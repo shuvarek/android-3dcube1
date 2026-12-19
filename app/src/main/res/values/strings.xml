@@ -6,6 +6,7 @@
     <string name="stop_animation">Zatrzymaj</string>
     <string name="choose_face">Wybierz ścianę</string>
     <string name="pick_image">Wybierz zdjęcie</string>
+    <string name="dream_name">Kulka 3D (wygaszacz)</string>
 
     <string-array name="face_names">
         <item>Ściana 1 — czerwona (przód)</item>
