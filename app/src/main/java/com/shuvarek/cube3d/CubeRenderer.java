@@ -27,7 +27,9 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
 
     private final int[] textureIds = new int[Cube.FACE_COUNT];
     private final boolean[] faceTextured = new boolean[Cube.FACE_COUNT];
-    private final Bitmap[] pendingTextures = new Bitmap[Cube.FACE_COUNT];
+    /** Source bitmaps kept alive so textures can be re-uploaded after an EGL context loss. */
+    private final Bitmap[] faceBitmaps = new Bitmap[Cube.FACE_COUNT];
+    private final boolean[] needsUpload = new boolean[Cube.FACE_COUNT];
     private boolean texturesGenerated;
 
     public CubeRenderer() {
@@ -42,9 +44,11 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         gl.glEnable(GL10.GL_CULL_FACE);
         gl.glShadeModel(GL10.GL_SMOOTH);
         gl.glClearColor(0.08f, 0.08f, 0.12f, 1f);
-        // Texture contents do not survive an EGL context change.
+        // Texture contents do not survive an EGL context change;
+        // re-upload every retained photo on the next frames.
         texturesGenerated = false;
         java.util.Arrays.fill(faceTextured, false);
+        java.util.Arrays.fill(needsUpload, true);
     }
 
     @Override
@@ -91,11 +95,12 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
             return;
         }
         synchronized (this) {
-            Bitmap previous = pendingTextures[face];
+            Bitmap previous = faceBitmaps[face];
+            faceBitmaps[face] = bitmap;
+            needsUpload[face] = true;
             if (previous != null) {
                 previous.recycle();
             }
-            pendingTextures[face] = bitmap;
         }
     }
 
@@ -132,28 +137,31 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
     }
 
     private void applyPendingTextures(GL10 gl) {
-        Bitmap[] toApply = null;
-        synchronized (this) {
-            for (int face = 0; face < Cube.FACE_COUNT; face++) {
-                if (pendingTextures[face] != null) {
-                    if (toApply == null) {
-                        toApply = new Bitmap[Cube.FACE_COUNT];
-                    }
-                    toApply[face] = pendingTextures[face];
-                    pendingTextures[face] = null;
-                }
-            }
-        }
-        if (toApply == null) {
-            return;
-        }
         if (!texturesGenerated) {
             gl.glGenTextures(Cube.FACE_COUNT, textureIds, 0);
             texturesGenerated = true;
         }
         for (int face = 0; face < Cube.FACE_COUNT; face++) {
-            if (toApply[face] != null) {
-                uploadFaceTexture(gl, face, toApply[face]);
+            boolean upload;
+            synchronized (this) {
+                upload = needsUpload[face];
+            }
+            if (!upload) {
+                continue;
+            }
+            Bitmap source;
+            synchronized (this) {
+                source = faceBitmaps[face];
+            }
+            if (source != null && !source.isRecycled()) {
+                uploadFaceTexture(gl, face, source);
+                faceTextured[face] = true;
+            }
+            synchronized (this) {
+                // Only clear the flag if no newer bitmap was set in the meantime.
+                if (faceBitmaps[face] == source) {
+                    needsUpload[face] = false;
+                }
             }
         }
     }
@@ -167,8 +175,7 @@ public class CubeRenderer implements GLSurfaceView.Renderer {
         gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_WRAP_T, GL10.GL_CLAMP_TO_EDGE);
         GLUtils.texImage2D(GL10.GL_TEXTURE_2D, 0, square, 0);
         square.recycle();
-        bitmap.recycle();
-        faceTextured[face] = true;
+        // The source bitmap is kept for re-uploads after EGL context loss.
     }
 
     /** Scales and center-crops the bitmap into a square power-of-two texture. */
