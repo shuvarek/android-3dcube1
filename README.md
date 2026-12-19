@@ -23,7 +23,9 @@ Prosta aplikacja Android renderująca kolorowy sześcian 3D za pomocą **OpenGL 
 - **Zdjęcia na ścianach:** przycisk **„Dodaj zdjęcie na ścianę”** otwiera listę ścian,
   a następnie systemowy wybór zdjęcia z urządzenia. Zdjęcie jest rzutowane na kulę
   w pozycji odpowiadającej danej ścianie sześcianu; pozostałe kierunki zachowują kolory.
-  Uwzględniana jest rotacja EXIF zdjęcia.
+  Uwzględniana jest rotacja EXIF zdjęcia. Zdjęcia są zapisywane w pamięci
+  prywatnej aplikacji, więc **przetrwają restart aplikacji** i są widoczne także
+  w wygaszaczu.
 - **Animacja:** przycisk **„Animacja”** włącza skoki — kula odbija się po parabolach
   w losowych kierunkach od ścian niewidzialnego sześcianu (±2.6; kamera jest
   odsunięta, by cała strefa skoków była widoczna). Sufit jest poza zasięgiem
@@ -34,8 +36,9 @@ Prosta aplikacja Android renderująca kolorowy sześcian 3D za pomocą **OpenGL 
   gdy tablet jest bezczynny, na ładowarce lub w stacji. System sam wykrywa usługę
   po instalacji APK — wystarczy raz wybrać ją w *Ustawienia → Wyświetlacz →
   Wygaszacz ekranu*. Przycisk **„Wygaszacz”** w aplikacji otwiera ten ekran
-  ustawień bezpośrednio. Animacja skoków startuje od razu, a dotyk nadal
-  obraca kulę.
+  ustawień bezpośrednio. Animacja skoków startuje od razu, dotyk obraca kulę,
+  a **dwuklik** kończy wygaszacz. Wygaszacz pokazuje te same zdjęcia co
+  aplikacja.
 - Renderowanie z testem głębi oraz cullingiem tylnych ścian, kamera w perspektywie (`glFrustumf` + `gluLookAt`).
 
 ### Ograniczenia
